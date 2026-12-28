@@ -45,7 +45,8 @@ jobs:
           - { target: x86_64-unknown-linux-musl, runner: ubuntu-latest }
           - { target: aarch64-unknown-linux-musl, runner: ubuntu-24.04-arm }
           - { target: x86_64-apple-darwin, runner: macos-15-intel }
-          - { target: aarch64-apple-darwin, runner: macos-latest }
+          # Built on Intel too: the Apple silicon runners are often all taken.
+          - { target: aarch64-apple-darwin, runner: macos-15-intel }
           - { target: x86_64-pc-windows-msvc, runner: windows-latest }
     runs-on: ${{ matrix.runner }}
     permissions:
