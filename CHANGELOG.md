@@ -6,6 +6,8 @@ All notable changes to git-bots are recorded here, following
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-28
+
 ### Added
 
 - 27 coding agents as pixel-art pets, with their provider's icon and name over
@@ -18,3 +20,6 @@ All notable changes to git-bots are recorded here, following
   such as tossing a ball or handing over a present.
 - Three scenes that take turns: forest, crypt and night.
 - A GitHub Action that redraws the band on a schedule.
+
+[Unreleased]: https://github.com/exdsgift/git-bots/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/exdsgift/git-bots/releases/tag/v0.1.0
