@@ -1,0 +1,21 @@
+[package]
+name = "git-bots"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+description = "Draw the coding agents that work on your pull requests as pixel-art pets strolling along a band, a looping GIF for a profile README."
+repository = "https://github.com/exdsgift/git-bots"
+readme = "README.md"
+license = "MIT"
+keywords = ["github", "profile", "ai-agents", "pixel-art", "gif"]
+categories = ["command-line-utilities", "visualization"]
+exclude = ["/.github", "/docs"]
+
+[dependencies]
+gif = { version = "0.14", default-features = false, features = ["std"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# The tests plan and draw whole loops.
+[profile.test]
+opt-level = 1

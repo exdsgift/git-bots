@@ -1,0 +1,41 @@
+name: End to end
+
+# Build git-bots from this checkout, read the repository owner's real pull requests
+# through GitHub's API, draw the agents in every scene, and attach the result.
+# Nothing is committed. The Action's own download path is proved by the release
+# workflow instead, against each new release.
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  read-and-draw:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        run: rustup toolchain install stable --profile minimal
+      - name: Build
+        run: cargo +stable build --release --locked
+      - name: Read the owner's pull requests and draw every scene
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          bots=./target/release/git-bots
+          "$bots" "$GITHUB_REPOSITORY_OWNER" --output-dir bots-0 --agents auto,codex
+          for turn in 1 2; do
+            mkdir "bots-$turn"
+            cp bots-0/bots.json "bots-$turn"/
+            "$bots" --output-dir "bots-$turn" --agents auto,codex --turn "$turn"
+          done
+      - name: Attach the drawings
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bots
+          path: bots-*/
+          if-no-files-found: error
