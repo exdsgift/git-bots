@@ -113,3 +113,7 @@ runs:
         git-bots "$BOTS_LOGIN" --output-dir "$BOTS_OUTPUT_DIR" \
           --agents "$BOTS_AGENTS" --turn "$BOTS_TURN" \
           --height "$BOTS_HEIGHT" --edge "$BOTS_EDGE" | tee -a "$GITHUB_STEP_SUMMARY"
+        # Finding nobody is no failure, but it leaves the profile without a picture.
+        if [ ! -f "$BOTS_OUTPUT_DIR/bots.gif" ]; then
+          echo "::warning title=git-bots found no agent::No public pull request of $BOTS_LOGIN carries an agent's signature. Name some yourself, as in agents: claude, codex"
+        fi

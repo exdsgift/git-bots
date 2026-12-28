@@ -1,11 +1,10 @@
-# Copy into your profile repository as .github/workflows/git-bots.yml, then
-# embed this in its README.md:
-# <img src="bots/bots.gif" width="840" alt="The coding agents I work with">
+# Copy into your profile repository as .github/workflows/git-bots.yml, then show
+# bots/bots.gif in its README.md.
 name: git-bots
 
 on:
   schedule:
-    # Every day just after midnight UTC.
+    # In UTC. "50 0 * * *" is every day just after midnight, "50 0 * * 1" every Monday.
     - cron: "50 0 * * *"
   workflow_dispatch:
   push:
@@ -23,10 +22,16 @@ jobs:
       - uses: actions/checkout@v7
       - uses: exdsgift/git-bots@v0
         with:
-          output-dir: bots
           # auto finds the agents in your pull requests. Add others by name, as in
           # "auto, codex, cursor", or name them all yourself.
           agents: auto
+          # How much of the scene shows: low, medium or tall.
+          height: medium
+          # How the scene ends: clean, pixels, mist or torn.
+          edge: clean
+          # Each run draws the next scene. To keep one, take the # away and choose:
+          # 0 meadow, 1 blossom, 2 beach, 3 snow, 4 crypt.
+          # turn: 2
       - name: Commit the band if it changed
         shell: bash
         run: |

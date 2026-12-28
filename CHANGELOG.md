@@ -6,6 +6,18 @@ All notable changes to git-bots are recorded here, following
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-28
+
+### Added
+
+- The Action warns when it finds no agent to draw, instead of leaving the profile
+  without a picture and without a word.
+
+### Changed
+
+- The README shows every option and every agent, and has a prompt that lets a
+  coding agent do the setup.
+
 ## [0.2.0] - 2026-12-28
 
 ### Added
@@ -42,6 +54,7 @@ All notable changes to git-bots are recorded here, following
 - Three scenes that take turns: forest, crypt and night.
 - A GitHub Action that redraws the band on a schedule.
 
-[Unreleased]: https://github.com/exdsgift/git-bots/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/exdsgift/git-bots/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/exdsgift/git-bots/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/exdsgift/git-bots/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/exdsgift/git-bots/releases/tag/v0.1.0
