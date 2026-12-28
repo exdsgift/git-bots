@@ -1,17 +1,19 @@
 # git-bots
 
 git-bots draws the coding agents that work on your pull requests as tiny
-pixel-art pets. They stroll along a dark band made for a profile README, each
-with its provider's icon and its name over its head, and stop to code, sing,
-doze off, toss a ball or hand each other a present. Merged pull requests feed
-them: the more you ship with an agent, the closer a friend it is.
+pixel-art pets. They stroll along a low band made for a profile README, each with
+its provider's icon and its name over its head, and stop to code, sing, doze off,
+toss a ball or hand each other a present. Merged pull requests feed them: the
+more you ship with an agent, the closer a friend it is.
 
 <p align="center">
-  <img src="docs/forest.gif" width="840" alt="Six coding agents strolling through a pixel-art forest at night" />
+  <img src="docs/meadow.gif" width="840" alt="Six coding agents strolling through a pixel-art meadow under a blue sky" />
+  <img src="docs/blossom.gif" width="840" alt="The same agents among cherry trees in bloom, with a snowy volcano behind" />
+  <img src="docs/beach.gif" width="840" alt="The same agents on a beach with palms and a crab" />
+  <img src="docs/snow.gif" width="840" alt="The same agents in the snow, with a snowman and a hut" />
   <img src="docs/crypt.gif" width="840" alt="The same agents in a crypt lit by torches" />
-  <img src="docs/night.gif" width="840" alt="The same agents under a few stars" />
   <br />
-  <sub>The three scenes. Claude, Copilot and Devin come from the author's pull
+  <sub>The five scenes. Claude, Copilot and Devin come from the author's pull
   requests; Codex, Cursor and Gemini were added by name.</sub>
 </p>
 
@@ -35,9 +37,34 @@ requests. Each run also shows the statistic on its summary page.
 | ------------ | -------------------- | ------------------------------------------------------------------------ |
 | `agents`     | `auto`               | The agents to draw, up to 8, separated by commas; see below              |
 | `turn`       | the run's number     | Which scene to draw; it changes at every run, a fixed number keeps one   |
+| `height`     | `medium`             | How much of the scene shows: `low`, `medium` or `tall`; see below        |
+| `edge`       | `clean`              | How the scene ends: `clean`, `pixels`, `mist` or `torn`; see below       |
 | `login`      | the repository owner | The account whose pull requests to read                                  |
 | `output-dir` | `bots`               | The folder that receives `bots.gif` and `bots.json`                      |
 | `token`      | the built-in token   | Keep the default: the Action's process holds whatever token it is given  |
+
+## Height and edges
+
+The band is 840 pixels wide and 144 high, or 108 when `low` and 180 when `tall`.
+The agents stay as big; the land and the sky round them shrink and grow. The
+`width` in your `README.md` then scales the whole picture.
+
+<p align="center">
+  <img src="docs/heights.png" width="840" alt="The meadow at low height and, below it, tall" />
+  <br />
+  <sub>From the top: <code>low</code> and <code>tall</code>.</sub>
+</p>
+
+The default edge, `clean`, cuts the scene straight, with round corners. The
+others let the page show through, on a light theme as on a dark one: `pixels`
+thins the scene out, `mist` does so finely enough to look like a fade, and `torn`
+gives it an uneven outline.
+
+<p align="center">
+  <img src="docs/edges.png" width="840" alt="The same scene ending in thinning pixels, in mist and in a torn outline" />
+  <br />
+  <sub>From the top: <code>pixels</code>, <code>mist</code> and <code>torn</code>.</sub>
+</p>
 
 ## Which agents
 
@@ -81,11 +108,12 @@ authenticated.
 ```sh
 git-bots LOGIN --output-dir out
 # Draw again from out/bots.json, without the network:
-git-bots --output-dir out --agents "auto, codex" --turn 1
+git-bots --output-dir out --agents "auto, codex" --turn 1 --height tall --edge mist
 ```
 
-The same agents, as close and as fed, in the same scene give the same file byte
-for byte, so a profile repository stores each drawing once, not one a day.
+The same agents, as close and as fed, in the same scene, height and edge give
+the same file byte for byte, so a profile repository stores each drawing once,
+not one a day.
 
 ## Credits
 

@@ -2,7 +2,7 @@
 //! cue says how an agent stands; `draw_props` adds what floats, falls or is held around it.
 
 use crate::canvas::{Canvas, Rgb, mix, rgb, round};
-use crate::scenes::{AMBER, BLUE, CREAM, GREEN, NIGHT, RED, STONE, WHITE};
+use crate::scenes::{AMBER, BLUE, CREAM, GREEN, RED, STONE, WHITE};
 use crate::sprites::{Arms, Eyes};
 use std::f64::consts::TAU;
 
@@ -474,6 +474,8 @@ pub struct Place {
     pub mouth: (i32, i32),
     /// 1 when it faces right, -1 when it faces left.
     pub ahead: i32,
+    /// The colour of the air, which things that fade away turn into.
+    pub air: Rgb,
 }
 
 /// Draws what an act shows besides the agent, in its `i`th frame. A closer friend, of a higher
@@ -499,7 +501,8 @@ pub fn draw_props(canvas: &mut Canvas, act: Act, i: i32, at: &Place, level: u8) 
         Act::Sing => {
             for (k, colour) in [GREEN, PINK, BLUE].into_iter().enumerate() {
                 let age = i - 2 - 10 * k as i32;
-                float_note(canvas, age, side + k as i32 % 2 * 3, at.ground - 7, colour);
+                let x = side + k as i32 % 2 * 3;
+                float_note(canvas, age, x, at.ground - 7, [colour, at.air]);
             }
         }
         Act::Idea if i < 26 => {
@@ -630,7 +633,7 @@ fn draw_code(canvas: &mut Canvas, i: i32, at: &Place) {
                 at.x - 13 - age / 5
             };
             let fresh = [GREEN, BLUE, AMBER, PINK, ICE][k];
-            let colour = mix(fresh, NIGHT, f64::from((age - 8).max(0)) * 0.12);
+            let colour = mix(fresh, at.air, f64::from((age - 8).max(0)) * 0.12);
             canvas.stamp(sign, x, at.ground - 7 - age / 2, colour);
         }
     }
@@ -742,7 +745,13 @@ fn draw_duet(canvas: &mut Canvas, duet: Duet, i: i32, at: &Place) {
         Duet::Waltz => {
             for (k, colour) in [PINK, GREEN, AMBER, BLUE].into_iter().enumerate() {
                 let x = middle + [-2, -20, 1, 17][k];
-                float_note(canvas, i - 2 - 10 * k as i32, x, ground - 9, colour);
+                float_note(
+                    canvas,
+                    i - 2 - 10 * k as i32,
+                    x,
+                    ground - 9,
+                    [colour, at.air],
+                );
             }
         }
         Duet::Gift => {
@@ -782,7 +791,7 @@ fn draw_duet(canvas: &mut Canvas, duet: Duet, i: i32, at: &Place) {
                 canvas.stamp(&["##", "##", "##", "..", "##"], scared, y, AMBER);
             }
             if i < 12 {
-                float_note(canvas, i, scared, ground - 8, GREEN);
+                float_note(canvas, i, scared, ground - 8, [GREEN, at.air]);
             }
         }
     }
@@ -806,11 +815,12 @@ fn float_heart(canvas: &mut Canvas, age: i32, x: i32, y: i32) {
     }
 }
 
-/// A note that rises, swaying, from (x, y) for sixteen frames.
-fn float_note(canvas: &mut Canvas, age: i32, x: i32, y: i32, colour: Rgb) {
+/// A note that rises, swaying, from (x, y) for sixteen frames, and fades from one colour to the
+/// other.
+fn float_note(canvas: &mut Canvas, age: i32, x: i32, y: i32, [colour, air]: [Rgb; 2]) {
     if (0..16).contains(&age) {
         let note = ["..##", "..#.", "..#.", "###.", "##.."];
-        let colour = mix(colour, NIGHT, f64::from((age - 11).max(0)) * 0.15);
+        let colour = mix(colour, air, f64::from((age - 11).max(0)) * 0.15);
         canvas.stamp(&note, x + age / 4 % 2, y - age / 2, colour);
     }
 }
@@ -886,6 +896,7 @@ fn badge(canvas: &mut Canvas, x: i32, y: i32, eaten: Option<(i32, i32)>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::scenes::NIGHT;
 
     /// Every act, each scene for two from both sides.
     fn acts() -> Vec<Act> {
@@ -934,6 +945,7 @@ mod tests {
             top: 15,
             mouth: (42, 24),
             ahead: 1,
+            air: NIGHT,
         };
         for act in acts() {
             let mut canvas = Canvas::new(120, 36, NIGHT);

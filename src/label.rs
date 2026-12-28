@@ -141,7 +141,7 @@ fn write(picture: &mut Canvas, name: &str, mut x: i32, y: i32, colour: Rgb) {
 
 /// Lets every name be read: of two agents that pass each other the one in front, first in
 /// `labels`, keeps its name, and names that would touch make room for each other.
-pub fn spread(labels: Vec<Label>, picture_width: i32) -> Vec<Label> {
+pub fn spread(labels: Vec<Label>, picture_width: i32, margin: i32) -> Vec<Label> {
     let mut shown: Vec<Label> = Vec::new();
     for label in labels {
         if shown
@@ -152,7 +152,7 @@ pub fn spread(labels: Vec<Label>, picture_width: i32) -> Vec<Label> {
         }
     }
     shown.sort_by_key(Label::middle);
-    let (first, last) = (2 * MARGIN, picture_width - 2 * MARGIN);
+    let (first, last) = (margin, picture_width - margin);
     // Each round passes the push on to the next neighbour.
     for _ in 0..shown.len() {
         for i in 1..shown.len() {
@@ -198,7 +198,7 @@ mod tests {
                 .iter()
                 .zip(middles)
                 .map(|(pet, middle)| Label::over(pet, middle, 0));
-            spread(labels.collect(), 840)
+            spread(labels.collect(), 840, 8)
         };
         let close = labels([400, 470, 540]);
         assert_eq!(close.len(), 3);

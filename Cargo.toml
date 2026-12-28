@@ -1,6 +1,6 @@
 [package]
 name = "git-bots"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.88"
 description = "Draw the coding agents that work on your pull requests as pixel-art pets strolling along a band, a looping GIF for a profile README."

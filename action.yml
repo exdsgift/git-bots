@@ -21,9 +21,17 @@ inputs:
     default: auto
   turn:
     description:
-      Which scene to draw, forest, crypt or night, counting on and on. The run
-      number changes it at every run; a fixed number keeps one scene.
+      Which scene to draw, meadow, blossom, beach, snow or crypt, counting on and
+      on. The run number changes it at every run; a fixed number keeps one scene.
     default: ${{ github.run_number }}
+  height:
+    description:
+      How much of the scene shows, low (108 pixels), medium (144) or tall (180).
+    default: medium
+  edge:
+    description:
+      How the scene ends, clean (round corners), pixels, mist or torn.
+    default: clean
   token:
     description:
       Token for reading the account's public data. Keep the built-in token,
@@ -98,7 +106,10 @@ runs:
         BOTS_OUTPUT_DIR: ${{ inputs.output-dir }}
         BOTS_AGENTS: ${{ inputs.agents }}
         BOTS_TURN: ${{ inputs.turn }}
+        BOTS_HEIGHT: ${{ inputs.height }}
+        BOTS_EDGE: ${{ inputs.edge }}
       run: |
         set -o pipefail
         git-bots "$BOTS_LOGIN" --output-dir "$BOTS_OUTPUT_DIR" \
-          --agents "$BOTS_AGENTS" --turn "$BOTS_TURN" | tee -a "$GITHUB_STEP_SUMMARY"
+          --agents "$BOTS_AGENTS" --turn "$BOTS_TURN" \
+          --height "$BOTS_HEIGHT" --edge "$BOTS_EDGE" | tee -a "$GITHUB_STEP_SUMMARY"

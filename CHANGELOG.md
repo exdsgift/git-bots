@@ -6,6 +6,27 @@ All notable changes to git-bots are recorded here, following
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-28
+
+### Added
+
+- Four scenes by day: a meadow, cherry trees in bloom, a beach and falling snow.
+- The `height` input and `--height`: a low, medium or tall band, 108, 144 or 180
+  pixels high, round agents of the same size.
+- The `edge` input and `--edge`: a clean cut, or a scene that ends in thinning
+  pixels, in mist or in a torn outline.
+
+### Changed
+
+- The band is medium high unless you choose otherwise, 840×144 where it was
+  840×108, and the land outgrows the agents: trees, gates and columns now stand
+  higher than they do.
+- The band has no frame any more, only round corners.
+
+### Removed
+
+- The forest and the bare night. The crypt stays, as the last of the five scenes.
+
 ## [0.1.0] - 2026-12-28
 
 ### Added
@@ -21,5 +42,6 @@ All notable changes to git-bots are recorded here, following
 - Three scenes that take turns: forest, crypt and night.
 - A GitHub Action that redraws the band on a schedule.
 
-[Unreleased]: https://github.com/exdsgift/git-bots/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/exdsgift/git-bots/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/exdsgift/git-bots/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/exdsgift/git-bots/releases/tag/v0.1.0

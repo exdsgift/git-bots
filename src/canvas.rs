@@ -55,6 +55,36 @@ impl Canvas {
         }
     }
 
+    /// A picture with nothing on it.
+    pub fn clear(width: i32, height: i32) -> Canvas {
+        Canvas {
+            width,
+            height,
+            dots: vec![None; (width * height) as usize],
+        }
+    }
+
+    /// Lays a picture of the same size over this one, its outline darkened by `shade`, so that
+    /// pale things show in daylight.
+    pub fn lay(&mut self, over: &Canvas, shade: f64) {
+        let covered = |x: i32, y: i32| {
+            let inside = (0..over.width).contains(&x) && (0..over.height).contains(&y);
+            inside && over.dots[(y * over.width + x) as usize].is_some()
+        };
+        for (i, dot) in (0..).zip(&over.dots) {
+            let (x, y) = (i % self.width, i / self.width);
+            if let Some(colour) = *dot {
+                self.dot(x, y, colour);
+            } else if shade > 0.0
+                && [(1, 0), (-1, 0), (0, 1), (0, -1)]
+                    .iter()
+                    .any(|(a, b)| covered(x + a, y + b))
+            {
+                self.tint(x, y, [24, 18, 44], shade);
+            }
+        }
+    }
+
     /// The pixel at (x, y), or `None` outside the picture.
     pub fn at(&mut self, x: i32, y: i32) -> Option<&mut Option<Rgb>> {
         let inside = (0..self.width).contains(&x) && (0..self.height).contains(&y);

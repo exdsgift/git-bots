@@ -7,11 +7,14 @@ mod agents;
 mod band;
 mod canvas;
 mod collect;
+mod edge;
 mod label;
 mod plan;
 mod scenes;
 mod sprites;
 
+use edge::{EDGES, Edge};
+use scenes::{HEIGHTS, Height, Scene};
 use std::error::Error;
 use std::ffi::OsString;
 use std::fs;
@@ -34,6 +37,10 @@ struct Options {
     agents: String,
     /// Which turn of the scenes this is.
     turn: u64,
+    /// How much of the scene shows.
+    height: Height,
+    /// How the scene ends.
+    edge: Edge,
 }
 
 fn main() -> ExitCode {
@@ -65,19 +72,24 @@ fn main() -> ExitCode {
 /// What `--help` prints.
 fn usage() -> String {
     format!(
-        "usage: git-bots [LOGIN] --output-dir DIR [--agents LIST] [--turn N]\n\n\
+        "usage: git-bots [LOGIN] --output-dir DIR [--agents LIST] [--turn N]\n\
+         {indent}[--height HEIGHT] [--edge EDGE]\n\n\
          Reads the public pull requests LOGIN opened since {since} through the GitHub CLI, finds\n\
          the coding agents that signed them, and writes DIR/{GIF_FILE}, the agents strolling along\n\
-         a {width}x{height} band, and DIR/{STATS_FILE}, how often each signed. Prints that as a table.\n\
+         a band {width} pixels wide, and DIR/{STATS_FILE}, how often each signed. Prints that as a table.\n\
          Without LOGIN it draws again from DIR/{STATS_FILE}, reading nothing from the network.\n\n\
          LIST names up to {most} agents, separated by commas. auto, the default, stands for the ones\n\
-         found, so \"auto, codex\" adds Codex to them. N, 0 by default, turns the scene: forest,\n\
-         crypt, night, and forest again.\n\n\
-         Agents: {known}",
+         found, so \"auto, codex\" adds Codex to them. N, 0 by default, turns the scene: meadow,\n\
+         blossom, beach, snow, crypt, and meadow again.\n\n\
+         Agents: {known}\n\n\
+         Heights, how much of the scene shows: {heights}\n\
+         Edges, how the scene ends: {edges}",
         since = &agents::SINCE[..4],
         width = band::WIDTH,
-        height = band::HEIGHT,
+        indent = " ".repeat(16),
         most = band::MAX_PETS,
+        heights = HEIGHTS.map(|(name, _)| name).join(", "),
+        edges = EDGES.map(|(name, _)| name).join(", "),
         known = agents::AGENTS.each_ref().map(|agent| agent.id).join(", "),
     )
 }
@@ -88,6 +100,7 @@ fn parse(args: &[OsString]) -> Option<Options> {
     let is_login = |arg: &&OsString| !arg.is_empty() && !arg.to_string_lossy().starts_with('-');
     let login = args.first().filter(is_login);
     let (mut out, mut agents, mut turn) = (None, None, None);
+    let (mut height, mut edge) = (None, None);
     for pair in args[usize::from(login.is_some())..].chunks(2) {
         let [flag, value] = pair else {
             return None;
@@ -98,6 +111,8 @@ fn parse(args: &[OsString]) -> Option<Options> {
             }
             "--agents" if agents.is_none() => agents = Some(value.to_str()?.to_owned()),
             "--turn" if turn.is_none() => turn = Some(value.to_str()?.parse().ok()?),
+            "--height" if height.is_none() => height = Some(named(&HEIGHTS, value)?),
+            "--edge" if edge.is_none() => edge = Some(named(&EDGES, value)?),
             _ => return None,
         }
     }
@@ -109,7 +124,15 @@ fn parse(args: &[OsString]) -> Option<Options> {
         out: out?,
         agents: agents.unwrap_or_else(|| agents::AUTO.to_owned()),
         turn: turn.unwrap_or(0),
+        height: height.unwrap_or(HEIGHTS[0].1),
+        edge: edge.unwrap_or(EDGES[0].1),
     })
+}
+
+/// What a list of choices holds under that name.
+fn named<T: Copy>(choices: &[(&str, T)], name: &OsString) -> Option<T> {
+    let found = choices.iter().find(|(known, _)| name == known);
+    found.map(|&(_, choice)| choice)
 }
 
 /// Reads the statistic, writes it, and draws the agents. Finding none is not an error, so that a
@@ -138,7 +161,8 @@ fn run(options: &Options) -> Result<(), Box<dyn Error>> {
             band::MAX_PETS
         );
     }
-    let band = band::Band::new(pets, scenes::Scene::of_turn(options.turn));
+    let scene = Scene::of_turn(options.turn);
+    let band = band::Band::new(pets, scene, options.height, options.edge);
     replace_file(&options.out, GIF_FILE, &band::encode(&band)?)
 }
 
@@ -175,13 +199,21 @@ mod tests {
 
     #[test]
     fn options_come_in_any_order_and_have_defaults() {
-        let options = parsed("someone --turn 7 --agents auto,codex --output-dir bots").unwrap();
+        let options = parsed(
+            "someone --turn 7 --height tall --edge mist --agents auto,codex --output-dir bots",
+        )
+        .unwrap();
         assert_eq!(options.login.as_deref(), Some("someone"));
         assert_eq!((options.out.to_str(), options.turn), (Some("bots"), 7));
         assert_eq!(options.agents, "auto,codex");
+        assert_eq!((options.height, options.edge), (Height::Tall, Edge::Mist));
         let options = parsed("--output-dir bots").unwrap();
         assert_eq!((options.login, options.turn), (None, 0));
         assert_eq!(options.agents, agents::AUTO);
+        assert_eq!(
+            (options.height, options.edge),
+            (Height::Medium, Edge::Clean)
+        );
     }
 
     #[test]
@@ -193,6 +225,8 @@ mod tests {
             "someone --output-dir a --turn -1",
             "someone else --output-dir a",
             "--output-dir a --scene night",
+            "--output-dir a --edge round",
+            "--output-dir a --height 144",
         ] {
             assert!(parsed(line).is_none(), "{line}");
         }

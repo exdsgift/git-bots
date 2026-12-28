@@ -13,8 +13,6 @@ const LOOP: i32 = FRAMES as i32;
 const TRIES: u32 = 700;
 /// The shortest way worth going before stopping again.
 const SHORTEST_STROLL: i32 = 14;
-/// The leftmost and rightmost places of a head, which leave room for what floats beside it.
-const EDGES: (f64, f64) = (12.0, (W - 32) as f64);
 /// Heads closer than this hide each other.
 const HEAD: i32 = 19;
 
@@ -47,8 +45,11 @@ impl Stop {
     }
 }
 
-/// Plans the loop of each pet, one moment a frame. The same pets and seed give the same plan.
-pub fn plan(pets: &[Pet], seed: i64) -> Vec<Vec<Moment>> {
+/// Plans the loop of each pet, one moment a frame, leaving `margin` free at both sides. The same
+/// pets, seed and margin give the same plan.
+pub fn plan(pets: &[Pet], seed: i64, margin: i32) -> Vec<Vec<Moment>> {
+    // The leftmost and rightmost places of a head, which leave room for what floats beside it.
+    let ends = (f64::from(12 + margin), f64::from(W - 32 - margin));
     let lane = f64::from(W) / pets.len() as f64;
     let mut best: Option<(f64, Vec<Vec<Moment>>)> = None;
     for attempt in 0..TRIES {
@@ -57,14 +58,14 @@ pub fn plan(pets: &[Pet], seed: i64) -> Vec<Vec<Moment>> {
             drawn += 1;
             noise(drawn, attempt)
         };
-        let (stops, met) = arrange(pets, lane, &mut draw);
+        let (stops, met) = arrange(pets, lane, ends, &mut draw);
         let walks: Vec<Vec<Moment>> = pets
             .iter()
             .zip(stops)
             .enumerate()
             .map(|(i, (pet, stops))| {
                 let home = (i as f64 + 0.5) * lane - 8.0;
-                stroll(pet, stops, home, reach(lane), &mut draw)
+                stroll(pet, stops, (home, reach(lane), ends), &mut draw)
             })
             .collect();
         let cost = crowding(pets, &walks) - 60.0 * f64::from(met);
@@ -80,14 +81,19 @@ fn reach(lane: f64) -> f64 {
     (lane - 14.0).clamp(18.0, 58.0)
 }
 
-/// A place near `home`, from a number `draw`n from 0 up to 1.
-fn spot(home: f64, reach: f64, draw: f64) -> i32 {
-    round((home + (draw * 2.0 - 1.0) * reach).clamp(EDGES.0, EDGES.1))
+/// A place within reach of home and between the ends, from a number `draw`n from 0 up to 1.
+fn spot((home, reach, ends): (f64, f64, (f64, f64)), draw: f64) -> i32 {
+    round((home + (draw * 2.0 - 1.0) * reach).clamp(ends.0, ends.1))
 }
 
 /// Sets what must happen: neighbours meet, each time for another scene, and every agent with a
 /// bond shows it. Returns each agent's stops, at least one, and how many scenes for two there are.
-fn arrange(pets: &[Pet], lane: f64, draw: &mut impl FnMut() -> f64) -> (Vec<Vec<Stop>>, u32) {
+fn arrange(
+    pets: &[Pet],
+    lane: f64,
+    ends: (f64, f64),
+    draw: &mut impl FnMut() -> f64,
+) -> (Vec<Vec<Stop>>, u32) {
     let mut stops: Vec<Vec<Stop>> = vec![Vec::new(); pets.len()];
     let mut met = 0;
     let wanted = if pets.len() < 2 {
@@ -103,8 +109,8 @@ fn arrange(pets: &[Pet], lane: f64, draw: &mut impl FnMut() -> f64) -> (Vec<Vec<
             let i = (draw() * (pets.len() - 1) as f64) as usize;
             let at = (draw() * f64::from(LOOP)) as i32;
             let border = (i + 1) as f64 * lane - 8.0 - f64::from(duet.distance()) / 2.0;
-            let last = EDGES.1 - f64::from(duet.distance());
-            let x = round((border + (draw() - 0.5) * lane * 0.4).clamp(EDGES.0, last));
+            let last = ends.1 - f64::from(duet.distance());
+            let x = round((border + (draw() - 0.5) * lane * 0.4).clamp(ends.0, last));
             let [left, right] =
                 [(Side::Left, x), (Side::Right, x + duet.distance())].map(|(side, x)| Stop {
                     at,
@@ -130,7 +136,7 @@ fn arrange(pets: &[Pet], lane: f64, draw: &mut impl FnMut() -> f64) -> (Vec<Vec<
             for _ in 0..12 {
                 let stop = Stop {
                     at: (draw() * f64::from(LOOP)) as i32,
-                    x: spot((i as f64 + 0.5) * lane - 8.0, reach(lane), draw()),
+                    x: spot(((i as f64 + 0.5) * lane - 8.0, reach(lane), ends), draw()),
                     right: draw() < 0.5,
                     act,
                 };
@@ -158,12 +164,11 @@ fn shuffled<T>(
     order.into_iter().map(|(_, item)| item).collect()
 }
 
-/// Fills the time between an agent's stops with strolls near `home` and things to do.
+/// Fills the time between an agent's stops with strolls to a `spot` in its range and things to do.
 fn stroll(
     pet: &Pet,
     stops: Vec<Stop>,
-    home: f64,
-    reach: f64,
+    range: (f64, f64, (f64, f64)),
     draw: &mut impl FnMut() -> f64,
 ) -> Vec<Moment> {
     let first = stops[0];
@@ -179,7 +184,7 @@ fn stroll(
         };
         for _ in 0..8 {
             let left = (until - walk.len()) as i32;
-            let to = spot(home, reach, draw());
+            let to = spot(range, draw());
             let away = (to - x).abs();
             let time = left - away - (next.x - to).abs();
             let Some(i) = to_do.iter().position(|act| act.frames() <= time) else {
@@ -284,7 +289,7 @@ mod tests {
     #[test]
     fn every_walk_closes_without_a_leap() {
         for count in [1, 2, 5, 8] {
-            for walk in plan(&pets(count, 0, false), 3) {
+            for walk in plan(&pets(count, 0, false), 3, 0) {
                 assert_eq!(walk.len(), FRAMES);
                 for f in 0..FRAMES {
                     let (now, next) = (walk[f], walk[(f + 1) % FRAMES]);
@@ -297,7 +302,7 @@ mod tests {
 
     #[test]
     fn neighbours_meet_face_to_face_at_the_same_time() {
-        let walks = plan(&pets(5, 2, true), 3);
+        let walks = plan(&pets(5, 2, true), 3, 0);
         let mut met = HashSet::new();
         for f in 0..FRAMES {
             for (i, walk) in walks.iter().enumerate() {
@@ -321,11 +326,11 @@ mod tests {
             (5, true, Act::Eat, Act::Crave),
             (5, false, Act::Crave, Act::Eat),
         ] {
-            for walk in plan(&pets(3, level, fed), 4) {
+            for walk in plan(&pets(3, level, fed), 4, 0) {
                 assert!(does(&walk, shown) && does(&walk, Act::Love) && !does(&walk, hidden));
             }
         }
-        for walk in plan(&pets(3, 0, false), 4) {
+        for walk in plan(&pets(3, 0, false), 4, 0) {
             assert!(!does(&walk, Act::Eat) && !does(&walk, Act::Crave) && !does(&walk, Act::Love));
         }
     }

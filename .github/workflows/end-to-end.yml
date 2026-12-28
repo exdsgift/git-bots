@@ -28,7 +28,7 @@ jobs:
         run: |
           bots=./target/release/git-bots
           "$bots" "$GITHUB_REPOSITORY_OWNER" --output-dir bots-0 --agents auto,codex
-          for turn in 1 2; do
+          for turn in 1 2 3 4; do
             mkdir "bots-$turn"
             cp bots-0/bots.json "bots-$turn"/
             "$bots" --output-dir "bots-$turn" --agents auto,codex --turn "$turn"
